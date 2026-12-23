@@ -106,12 +106,12 @@ int cameraProbe(bool capture) {
     hr=MFCreateSourceReaderFromMediaSource(source.Get(),nullptr,reader.GetAddressOf());
     bool received=false;
     if (SUCCEEDED(hr)) {
-        hr=reader->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS,FALSE);
-        if (SUCCEEDED(hr)) hr=reader->SetStreamSelection(MF_SOURCE_READER_FIRST_VIDEO_STREAM,TRUE);
+        hr=reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS),FALSE);
+        if (SUCCEEDED(hr)) hr=reader->SetStreamSelection(static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM),TRUE);
         for (int i=0; SUCCEEDED(hr) && i<12 && !received; ++i) {
             DWORD flags=0;
             ComPtr<IMFSample> frame;
-            hr=reader->ReadSample(MF_SOURCE_READER_FIRST_VIDEO_STREAM,0,nullptr,&flags,nullptr,frame.GetAddressOf());
+            hr=reader->ReadSample(static_cast<DWORD>(MF_SOURCE_READER_FIRST_VIDEO_STREAM),0,nullptr,&flags,nullptr,frame.GetAddressOf());
             if (flags & MF_SOURCE_READERF_ERROR) { hr=E_FAIL; break; }
             if (flags & MF_SOURCE_READERF_ENDOFSTREAM) break;
             received=SUCCEEDED(hr) && frame.Get()!=nullptr;
