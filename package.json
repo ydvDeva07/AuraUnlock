@@ -1,0 +1,40 @@
+{
+  "name": "auraunlock",
+  "version": "0.3.0",
+  "description": "AuraUnlock desktop webcam verification prototype (not a Windows sign-in provider)",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "build:desktop": "vite build --base ./ --outDir desktop-dist && electron-builder --win portable --x64 --publish never"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "vite": "^8.4.5",
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "dependencies": {
+    "@vladmandic/human": "^3.3.6"
+  },
+  "build": {
+    "appId": "com.auralabs.auraunlock",
+    "productName": "AuraUnlock",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop-dist/**/*",
+      "desktop/main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "AuraUnlock-desktop.exe",
+      "signAndEditExecutable": false
+    }
+  }
+}

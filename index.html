@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuraUnlock</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#182923;background:#f5f7f6;color-scheme:light;font-synthesis:none}
+body{min-height:100svh;margin:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 28%,#fff 0,#f5f7f6 63%,#e7eeea 100%)}
+main{width:min(480px,100%);padding:32px 24px 25px;text-align:center}
+.brand{display:flex;align-items:center;justify-content:center;gap:9px;font-size:16px;letter-spacing:-.04em;font-weight:650;margin:0 0 12px}
+.brand::before{content:"";width:17px;height:17px;border:2px solid #178053;border-radius:6px;box-shadow:inset 0 0 0 3px #f5f7f6,inset 0 0 0 5px #a9dbc0;transform:rotate(-12deg)}
+.scanner{height:274px;width:min(310px,100%);margin:0 auto;position:relative;display:grid;place-items:center;isolation:isolate}
+.camera{position:absolute;display:grid;place-items:center;overflow:hidden;width:178px;height:49px;border-radius:19px;border:1px solid #34483e;background:radial-gradient(ellipse at 48% 34%,#1a2c23 0%,#111c17 46%,#0b1511 100%);box-shadow:0 12px 30px #112d2027,inset 0 1px 0 #ffffff18;transition:width .48s cubic-bezier(.2,.9,.22,1),height .48s cubic-bezier(.2,.9,.22,1),border-radius .48s cubic-bezier(.2,.9,.22,1),box-shadow .48s;perspective:480px}
+.scanning .camera,.success:not(.collapsed) .camera,.failure .camera{width:100%;height:246px;border-radius:34px;box-shadow:0 28px 55px -14px #183d2c57,0 2px 7px #123d2224,inset 0 1px 0 #ffffff14}
+.success.collapsed .camera{width:196px;border-color:#49755a}
+.compact{position:absolute;display:flex;align-items:center;gap:8px;white-space:nowrap;color:#e1f3e8;font-size:12px;font-weight:600;letter-spacing:.01em;transition:opacity .22s,transform .4s}
+.compact::before{content:"";width:9px;height:9px;border-radius:50%;background:#80edaa;box-shadow:0 0 9px #7afbb577}
+.scanning .compact,.success:not(.collapsed) .compact,.failure .compact{opacity:0;transform:scale(.85)}
+.orbit{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .24s,transform .48s cubic-bezier(.18,.82,.18,1);pointer-events:none;transform-style:preserve-3d}
+.scanning .orbit,.success:not(.collapsed) .orbit,.failure .orbit{opacity:1;transform:scale(1)}
+.orbital-ring{width:121px;height:121px;position:absolute;border-radius:50%;border:3px solid #99f6b6;border-top-color:#c7ffdc;border-bottom-color:#66d798;box-shadow:0 0 5px #9bffbf9c,0 0 20px #55df7d4d,inset 0 0 8px #8bffc345;will-change:transform;transition:width .42s,height .42s,opacity .3s,border-color .3s,box-shadow .3s}
+.orbital-ring.secondary{width:114px;height:114px;border:2px solid #72dcb1;opacity:.7;box-shadow:0 0 15px #6aea9b55}
+.orbit::before{content:"";position:absolute;width:220px;height:190px;border-radius:50%;background:radial-gradient(ellipse,#65f19f0b,#65f19f00 68%);transition:opacity .4s}
+.scanning .orbital-ring{animation:orbit 1.56s linear infinite}
+.scanning .orbital-ring.secondary{animation:orbit-secondary 1.56s linear infinite}
+@keyframes orbit{0%{transform:rotateZ(-20deg) rotateY(0deg) rotateX(38deg)}50%{transform:rotateZ(160deg) rotateY(180deg) rotateX(38deg)}100%{transform:rotateZ(340deg) rotateY(360deg) rotateX(38deg)}}
+@keyframes orbit-secondary{0%{transform:rotateZ(70deg) rotateX(0deg) rotateY(42deg)}50%{transform:rotateZ(-110deg) rotateX(180deg) rotateY(42deg)}100%{transform:rotateZ(-290deg) rotateX(360deg) rotateY(42deg)}}
+.success .orbital-ring{border-color:#a2f9c0;box-shadow:0 0 6px #b1ffd277,0 0 19px #6aeaa740,inset 0 0 9px #a5ffcb27}
+.success .secondary{opacity:0}
+.success.collapsed .orbit{opacity:0;scale:.8}
+.symbol{position:absolute;display:grid;place-items:center;width:52px;height:52px;font-size:0;color:transparent;opacity:0;transition:opacity .23s;pointer-events:none}
+.symbol[hidden]{display:none}
+.success:not(.collapsed) .symbol{opacity:1}
+.success .symbol::before,.success .symbol::after{position:absolute;content:"";height:4.5px;border-radius:4px;background:#a9ffca;box-shadow:0 0 7px #a9ffca44;transform-origin:left center}
+.success .symbol::before{left:8px;top:26px;width:19px;animation:check-short .19s .24s ease-out both}
+.success .symbol::after{left:20.5px;top:39px;width:34px;animation:check-long .26s .4s cubic-bezier(.2,.7,.25,1) both}
+@keyframes check-short{from{transform:rotate(46deg) scaleX(0)}to{transform:rotate(46deg) scaleX(1)}}
+@keyframes check-long{from{transform:rotate(-50deg) scaleX(0)}to{transform:rotate(-50deg) scaleX(1)}}
+.failure .orbital-ring{border-color:#f6a29c;box-shadow:0 0 12px #e7868844}
+.failure .secondary{opacity:0}
+.failure .symbol{font-size:48px;color:#f6b1ab;opacity:1;font-weight:300}
+video{position:absolute;right:13px;bottom:13px;width:69px;height:69px;border-radius:16px;border:1px solid #6fc79775;object-fit:cover;transform:scaleX(-1);box-shadow:0 5px 15px #0004;z-index:2;animation:showcam .35s ease both}
+video[hidden]{display:none}
+@keyframes showcam{from{opacity:0;scale:.85}to{opacity:1;scale:1}}
+.camera:has(video:not([hidden]))::after{content:"●  Camera active";position:absolute;top:15px;left:18px;color:#a2efbe;font-size:10px;font-weight:500}
+.track{position:absolute;bottom:22px;width:84px;height:3px;border-radius:8px;background:#354c3e;opacity:0;transition:opacity .2s}
+.track::after{content:"";display:block;width:var(--bar,0%);height:100%;border-radius:inherit;background:#8ff0b2;transition:width .23s ease}
+.scanning:has(video:not([hidden])) .track{opacity:1}
+h1{margin:4px 0 9px;font-weight:640;letter-spacing:-.05em;font-size:clamp(26px,5vw,34px);line-height:1.2}
+p{margin:0 0 21px;color:#60736a;font-size:14px;line-height:1.55;min-height:43px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:330px;margin:auto}
+button{font:600 13px/1.25 "Segoe UI",system-ui,sans-serif;cursor:pointer;white-space:nowrap;border:1px solid #cedbd3;border-radius:12px;background:#fff;color:#254633;padding:13px 16px;transition:background .18s,transform .18s,opacity .18s,box-shadow .18s}
+button:not(:disabled):hover{background:#e9f3ed;transform:translateY(-1px)}
+button:not(:disabled):active{transform:scale(.975)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible{outline:2px solid #2a9662;outline-offset:3px}
+#enroll,.actions:has(#verify:not(:disabled)) #verify{background:#174c35;border-color:#174c35;color:#fff;box-shadow:0 5px 12px #1c553624}
+.actions:has(#verify:not(:disabled)) #enroll{background:white;border-color:#cedbd3;color:#254633;box-shadow:none}
+#preview,#clear,#cancel{grid-column:auto;background:transparent;border-color:transparent;font-weight:500;color:#527360;padding:10px 8px}
+#preview{grid-column:1/-1}
+#clear:not(:disabled){grid-column:1/-1}
+#cancel:not(:disabled){grid-column:1/-1;color:#b15e55}
+#cancel:disabled,#clear:disabled{display:none}
+small{display:block;font-size:11px;color:#788c80;line-height:1.6;margin-top:21px}
+@media(max-height:640px){main{padding:19px 21px}.scanner{height:242px}.scanning .camera,.success:not(.collapsed) .camera,.failure .camera{height:222px}small{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">AuraUnlock</div>
+<div class="scanner" id="scanner">
+ <div class="camera">
+  <div class="compact" id="compact">Ready to scan</div>
+  <video id="video" autoplay muted playsinline hidden></video>
+  <div class="orbit" aria-hidden="true">
+   <div class="orbital-ring"></div>
+   <div class="orbital-ring secondary"></div>
+  </div>
+  <div class="symbol" id="symbol" aria-hidden="true">◎</div>
+  <div class="track" aria-hidden="true"></div>
+ </div>
+</div>
+<h1 id="title">Face verification</h1>
+<p id="status" aria-live="polite">Enroll your face to get started.</p>
+<div class="actions">
+ <button id="enroll">Enroll face</button>
+ <button id="verify" disabled>Verify face</button>
+ <button id="cancel" disabled>Cancel</button>
+ <button id="preview">Preview animation</button>
+ <button id="clear" disabled>Clear profile</button>
+</div>
+<small>Local face verification prototype · Not Windows sign-in</small>
+</main>
+<script type="module" src="/main.js"></script>
+</body>
+</html>
