@@ -5,3 +5,6 @@ desktop-dist/
 release/
 .env
 .env.*
+
+native-auth-build/
+native-release/
