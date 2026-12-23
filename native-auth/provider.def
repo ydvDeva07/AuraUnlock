@@ -1,0 +1,4 @@
+LIBRARY AuraCredentialProvider
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
