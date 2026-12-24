@@ -15,3 +15,9 @@ target_compile_options(AuraNativeProbe PRIVATE /W4 /sdl)
 target_link_libraries(AuraNativeProbe PRIVATE ole32 uuid mf mfplat mfreadwrite mfuuid)
 enable_testing()
 add_test(NAME ProviderFailClosed COMMAND AuraNativeProbe --self-test $<TARGET_FILE:AuraCredentialProvider>)
+
+# Native product metadata for signing readiness
+enable_language(RC)
+target_sources(AuraCredentialProvider PRIVATE version.rc)
+target_compile_definitions(AuraCredentialProvider PRIVATE AURA_PROVIDER_DLL)
+target_sources(AuraNativeProbe PRIVATE version.rc)

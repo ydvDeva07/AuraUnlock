@@ -1,0 +1,103 @@
+name: AuraUnlock Native Signing Readiness
+on:
+  workflow_dispatch:
+    inputs:
+      submit_for_signing:
+        description: "Submit only after SignPath approval and configuration"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native development binaries
+        run: |
+          cmake -S native-auth -B native-auth-build -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build native-auth-build --config Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify fail-closed behaviour
+        run: ctest --test-dir native-auth-build -C Release --output-on-failure
+      - name: Validate native version metadata and negative cases
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $dir = 'native-auth-build/Release'
+          $probe = Join-Path $dir 'AuraNativeProbe.exe'
+          $dll = Join-Path $dir 'AuraCredentialProvider.dll'
+          foreach ($file in @($probe, $dll)) {
+            $info = (Get-Item $file).VersionInfo
+            if ($info.ProductName -ne 'AuraUnlock' -or $info.ProductVersion -ne '0.4.0.0') {
+              throw "Incorrect signing metadata: $file"
+            }
+          }
+          & $probe --self-test (Join-Path $dir 'missing-provider.dll')
+          if ($LASTEXITCODE -eq 0) { throw 'Unexpected missing DLL success' }
+          & $probe --invalid-mode
+          if ($LASTEXITCODE -eq 0) { throw 'Invalid argument was not rejected' }
+          New-Item -ItemType Directory -Path unsigned-native -Force | Out-Null
+          Copy-Item $probe,$dll -Destination unsigned-native
+          Get-FileHash unsigned-native/* -Algorithm SHA256 | Format-Table
+          exit 0
+      - name: Upload unsigned developer artifact
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraUnlock-Native-Unsigned-0.4.0
+          path: unsigned-native/*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Validate SignPath configuration
+        if: inputs.submit_for_signing
+        env:
+          SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          if (-not ($env:SIGNPATH_TOKEN -and $env:SIGNPATH_ORG -and $env:SIGNPATH_PROJECT -and $env:SIGNPATH_POLICY)) {
+            throw 'SignPath approval and configuration are required.'
+          }
+      - name: Submit approved source build to SignPath
+        if: inputs.submit_for_signing
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-native
+      - name: Check signed artifacts
+        if: inputs.submit_for_signing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('AuraNativeProbe.exe','AuraCredentialProvider.dll')) {
+            $files = @(Get-ChildItem signed-native -Recurse -File -Filter $name)
+            if ($files.Count -ne 1) { throw "Expected one signed $name" }
+            $sig = Get-AuthenticodeSignature -FilePath $files[0].FullName
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'SignPath Foundation') {
+              throw "Invalid or unexpected publisher signature: $name"
+            }
+            $info = $files[0].VersionInfo
+            if ($info.ProductName -ne 'AuraUnlock' -or $info.ProductVersion -ne '0.4.0.0') {
+              throw "Incorrect signed metadata: $name"
+            }
+          }
+      - name: Upload signed development artifact
+        if: inputs.submit_for_signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraUnlock-Native-Signed-Development-0.4.0
+          path: signed-native/**
+          if-no-files-found: error
+          retention-days: 7
